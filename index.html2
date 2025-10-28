@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>별똥별 잡기 게임</title>
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: 'Press Start 2P', monospace;
+    background: radial-gradient(circle at center, #000020 0%, #000010 100%);
+    background-image: url('https://cdn.pixabay.com/photo/2016/11/29/05/08/space-1867616_1280.jpg');
+    background-size: cover;
+    background-position: center;
+    color: #fff;
+    text-align: center;
+    image-rendering: pixelated;
+  }
+
+  h1 {
+    margin-top: 15px;
+    font-size: 16px;
+    color: #ffec80;
+    text-shadow: 0 0 4px #fff;
+  }
+
+  #info {
+    margin: 8px;
+    font-size: 12px;
+  }
+
+  #game-area {
+    position: relative;
+    width: 100%;
+    height: 80vh;
+    overflow: hidden;
+    cursor: crosshair;
+  }
+
+  .star {
+    position: absolute;
+    font-size: 20px;
+    color: #ffec80;
+    text-shadow: 0 0 6px #fff;
+    user-select: none;
+  }
+
+  #message {
+    position: absolute;
+    top: 40%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 18px;
+    color: #fff;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    text-shadow: 0 0 6px #ffec80;
+    pointer-events: none;
+  }
+
+  #restart-btn {
+    display: none;
+    padding: 8px 16px;
+    margin-top: 10px;
+    background: #ffec80;
+    color: #000;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 12px;
+  }
+
+  #restart-btn:hover {
+    background: #fff;
+  }
+</style>
+</head>
+<body>
+  <h1>🌠 별똥별 잡기 게임 🌠</h1>
+  <div id="info">
+    <span id="score">점수: 0</span> |
+    <span id="timer">남은 시간: 20초</span>
+  </div>
+  <div id="game-area"></div>
+  <div id="message">Make a wish!</div>
+  <button id="restart-btn">다시 시작</button>
+
+<script>
+  /* === 🔧 설정 가능한 변수 === */
+  const GAME_TIME = 20;        // 게임 시간(초)
+  const STAR_INTERVAL = 900;   // 별 생성 간격(ms)
+  const MIN_FALL_SPEED = 0.8;  // 별 최소 낙하 속도 (px/frame)
+  const MAX_FALL_SPEED = 1.5;  // 별 최대 낙하 속도 (px/frame)
+
+  /* === 주요 요소 === */
+  const gameArea = document.getElementById('game-area');
+  const scoreEl = document.getElementById('score');
+  const timerEl = document.getElementById('timer');
+  const messageEl = document.getElementById('message');
+  const restartBtn = document.getElementById('restart-btn');
+
+  /* === 상태 === */
+  let score = 0;
+  let timeLeft = GAME_TIME;
+  let gameInterval, timerInterval;
+  let gameActive = false;
+
+  /* === 게임 시작 === */
+  function startGame() {
+    score = 0;
+    timeLeft = GAME_TIME;
+    scoreEl.textContent = `점수: ${score}`;
+    timerEl.textContent = `남은 시간: ${timeLeft}초`;
+    restartBtn.style.display = "none";
+    gameActive = true;
+
+    gameInterval = setInterval(createStar, STAR_INTERVAL);
+    timerInterval = setInterval(updateTimer, 1000);
+  }
+
+  /* === 별 생성 === */
+  function createStar() {
+    if (!gameActive) return;
+
+    const star = document.createElement('div');
+    star.classList.add('star');
+    star.textContent = '⭐';
+
+    const x = Math.random() * (window.innerWidth - 30);
+    star.style.left = `${x}px`;
+    star.style.top = '-30px';
+
+    gameArea.appendChild(star);
+
+    let topPos = -30;
+    const fallSpeed = MIN_FALL_SPEED + Math.random() * (MAX_FALL_SPEED - MIN_FALL_SPEED);
+
+    const fall = setInterval(() => {
+      if (!gameActive) {
+        clearInterval(fall);
+        star.remove();
+        return;
+      }
+
+      topPos += fallSpeed;
+      star.style.top = topPos + 'px';
+
+      if (topPos > window.innerHeight) {
+        clearInterval(fall);
+        star.remove();
+      }
+    }, 16); // 약 60fps 속도로 부드럽게 낙하
+
+    star.addEventListener('click', () => {
+      if (!gameActive) return;
+      score++;
+      scoreEl.textContent = `점수: ${score}`;
+      showMessage();
+      star.remove();
+    });
+  }
+
+  /* === "Make a wish!" 표시 === */
+  function showMessage() {
+    messageEl.style.opacity = 1;
+    setTimeout(() => {
+      messageEl.style.opacity = 0;
+    }, 600);
+  }
+
+  /* === 타이머 === */
+  function updateTimer() {
+    timeLeft--;
+    timerEl.textContent = `남은 시간: ${timeLeft}초`;
+    if (timeLeft <= 0) endGame();
+  }
+
+  /* === 게임 종료 === */
+  function endGame() {
+    gameActive = false;
+    clearInterval(gameInterval);
+    clearInterval(timerInterval);
+    timerEl.textContent = "게임 종료!";
+    restartBtn.style.display = "inline-block";
+    alert(`🌟 게임 종료! 당신의 점수는 ${score}점이에요!`);
+  }
+
+  restartBtn.addEventListener('click', startGame);
+
+  /* === 자동 시작 === */
+  startGame();
+</script>
+</body>
+</html>
